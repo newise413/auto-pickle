@@ -1,0 +1,8 @@
+{
+  "kind": "deploy_task",
+  "title": "ship the landing page",
+  "repo": "my-site",
+  "script": "scripts/deploy.sh",
+  "pull": true,
+  "timeoutSeconds": 900
+}

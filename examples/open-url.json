@@ -1,0 +1,6 @@
+{
+  "kind": "local_browser_task",
+  "title": "open the blog editor on my desktop",
+  "url": "https://blog.naver.com/MyBlog.naver",
+  "timeoutSeconds": 60
+}

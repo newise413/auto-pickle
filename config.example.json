@@ -1,0 +1,51 @@
+{
+  "repo": {
+    "dir": ".",
+    "branch": "main",
+    "remote": "origin",
+    "autoPull": true,
+    "commitResults": true,
+    "pushResults": true,
+    "gitBin": "git"
+  },
+  "queue": {
+    "pendingDir": "dispatch/pending",
+    "doneDir": "dispatch/done",
+    "archiveDir": "dispatch/archive",
+    "archiveProcessed": true,
+    "maxPerTick": 5,
+    "maxJobBytes": 262144
+  },
+  "worker": {
+    "pollSeconds": 60,
+    "jitterSeconds": 5,
+    "lockFile": ".auto-pickle/worker.lock",
+    "lockStaleSeconds": 3600,
+    "stopOnError": false
+  },
+  "exec": {
+    "defaultTimeoutSeconds": 600,
+    "defaultWorkdir": ".",
+    "claudeBin": "claude",
+    "claudeArgs": ["-p", "{prompt}", "--permission-mode", "acceptEdits"],
+    "hideWindowOnWindows": true,
+    "shellAllowlist": ["make", "npm", "pnpm", "yarn", "python", "python3", "pytest", "node"]
+  },
+  "browser": {
+    "scriptDir": "scripts/browser",
+    "profileDir": ".auto-pickle/browser-profile",
+    "channel": "chrome",
+    "headless": false
+  },
+  "notify": {
+    "enabled": false,
+    "webhookUrl": "env:AUTO_PICKLE_WEBHOOK_URL",
+    "on": ["done", "failed"],
+    "timeoutSeconds": 10
+  },
+  "paths": {
+    "allowedRoots": ["."],
+    "searchRoots": []
+  },
+  "repos": {}
+}

@@ -1,0 +1,41 @@
+# --- secrets & local state (never commit) -----------------------------------
+.env
+.env.*
+!.env.example
+config.json
+auto-pickle.config.json
+.auto-pickle/
+logs/
+*.log
+
+# browser profiles are big and contain live cookies
+dispatch/browser-profile/
+**/browser-profile/
+
+# --- python ----------------------------------------------------------------
+__pycache__/
+*.py[cod]
+*.egg-info/
+.eggs/
+build/
+dist/
+.venv/
+venv/
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+.coverage
+htmlcov/
+
+# --- editors & os ----------------------------------------------------------
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+desktop.ini
+*.swp
+
+# queued work and results ARE committed — they are the protocol.
+!dispatch/pending/
+!dispatch/done/
+!dispatch/archive/

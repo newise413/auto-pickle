@@ -1,0 +1,68 @@
+[build-system]
+requires = ["hatchling>=1.24"]
+build-backend = "hatchling.build"
+
+[project]
+name = "auto-pickle"
+version = "0.1.0"
+description = "Run queued jobs from GitHub on your own machine — a cross-platform local bridge for remote agents."
+readme = "README.md"
+requires-python = ">=3.10"
+license = { file = "LICENSE" }
+authors = [{ name = "auto-pickle contributors" }]
+keywords = ["automation", "github-actions", "playwright", "claude-code", "local-first", "cross-platform"]
+classifiers = [
+  "Development Status :: 4 - Beta",
+  "Environment :: Console",
+  "Intended Audience :: Developers",
+  "License :: OSI Approved :: MIT License",
+  "Operating System :: MacOS",
+  "Operating System :: Microsoft :: Windows",
+  "Operating System :: POSIX :: Linux",
+  "Programming Language :: Python :: 3",
+  "Programming Language :: Python :: 3 :: Only",
+  "Programming Language :: Python :: 3.10",
+  "Programming Language :: Python :: 3.11",
+  "Programming Language :: Python :: 3.12",
+  "Topic :: Software Development :: Build Tools",
+  "Topic :: System :: Systems Administration",
+]
+dependencies = []
+
+[project.optional-dependencies]
+browser = ["playwright>=1.44"]
+dev = ["pytest>=8.0", "ruff>=0.6"]
+
+[project.urls]
+Homepage = "https://github.com/newise413/auto-pickle"
+Issues = "https://github.com/newise413/auto-pickle/issues"
+Changelog = "https://github.com/newise413/auto-pickle/blob/main/CHANGELOG.md"
+
+[project.scripts]
+auto-pickle = "auto_pickle.cli:main"
+
+[tool.hatch.build.targets.wheel]
+packages = ["auto_pickle"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-ra"
+filterwarnings = ["error::DeprecationWarning:auto_pickle.*"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py310"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B", "SIM", "PL"]
+ignore = [
+  "PLR0911",  # parser-style functions legitimately have many exit points
+  "PLR0915",  # one long checklist function is easier to read than five helpers
+  "PLR0913",
+  "PLR2004",
+  "PLW2901",
+]
+
+[tool.ruff.lint.per-file-ignores]
+# Tests deliberately keep long literals (URLs, Windows paths) on one line.
+"tests/*" = ["E501"]

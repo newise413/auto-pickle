@@ -1,0 +1,8 @@
+{
+  "kind": "local_browser_task",
+  "title": "check the Naver session",
+  "script": "naver_login_check.py",
+  "profile": "naver",
+  "headless": false,
+  "timeoutSeconds": 300
+}

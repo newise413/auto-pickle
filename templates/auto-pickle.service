@@ -1,0 +1,21 @@
+[Unit]
+# Template for ~/.config/systemd/user/auto-pickle.service
+# __PYTHON__ and __ROOT__ are filled in by scripts/install-systemd.sh.
+Description=auto-pickle local bridge
+Documentation=https://github.com/newise413/auto-pickle
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+WorkingDirectory=__ROOT__
+ExecStart="__PYTHON__" -m auto_pickle --root "__ROOT__" run
+Environment=PYTHONUNBUFFERED=1
+Restart=on-failure
+RestartSec=15
+# A deploy job should not be killed because the session ended.
+KillMode=process
+TimeoutStopSec=30
+
+[Install]
+WantedBy=default.target

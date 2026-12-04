@@ -1,0 +1,19 @@
+# Normalise line endings so results and Windows checkouts stay clean.
+* text=auto eol=lf
+
+*.png binary
+*.jpg binary
+*.ico binary
+*.plist text eol=lf
+*.ps1 text eol=crlf
+*.cmd text eol=crlf
+*.bat text eol=crlf
+*.sh text eol=lf
+
+# Queue files are read and written by the bridge: always LF + UTF-8.
+dispatch/**/*.json text eol=lf
+*.json text eol=lf
+
+# Keep GitHub's language stats honest.
+tests/** linguist-test=true
+docs/** linguist-documentation=true

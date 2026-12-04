@@ -1,0 +1,38 @@
+name: Feature request
+description: A new job kind, a platform fix, or a workflow that should be easier
+labels: ["enhancement"]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: The problem
+      description: What are you trying to get done, and where does the bridge get in the way?
+    validations:
+      required: true
+
+  - type: textarea
+    id: proposal
+    attributes:
+      label: What you would like to see
+      description: A job JSON sketch, a CLI flag, or a config key is the most useful form.
+
+  - type: dropdown
+    id: os
+    attributes:
+      label: Platform
+      multiple: true
+      options:
+        - macOS
+        - Windows
+        - Linux
+        - All of them
+
+  - type: checkboxes
+    id: scope
+    attributes:
+      label: Scope check
+      options:
+        - label: This keeps the runtime dependency-free (or is optional, like Playwright).
+          required: true
+        - label: This does not require a shell or unrestricted path access.
+          required: true

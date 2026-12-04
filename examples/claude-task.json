@@ -1,0 +1,7 @@
+{
+  "kind": "claude_task",
+  "title": "nightly docs pass",
+  "repo": "my-site",
+  "prompt": "Read the last 20 commits, update CHANGELOG.md, and open a summary of what changed in today's release notes.",
+  "timeoutSeconds": 1800
+}

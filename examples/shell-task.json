@@ -1,0 +1,7 @@
+{
+  "kind": "shell_task",
+  "title": "run the test suite",
+  "argv": ["npm", "test", "--", "--runInBand"],
+  "cwd": "my-site",
+  "timeoutSeconds": 1200
+}

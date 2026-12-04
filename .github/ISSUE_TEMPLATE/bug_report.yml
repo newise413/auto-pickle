@@ -1,0 +1,61 @@
+name: Bug report
+description: Something did not run, or ran differently than documented
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for the report. Please remove webhook URLs, tokens, browser profile
+        contents and personal paths from anything you paste.
+
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened
+      description: The job, the result file, and what you expected instead.
+      placeholder: |
+        Job kind: local_browser_task
+        Expected: done/....json with ok true
+        Got: ok false, exitCode 127
+    validations:
+      required: true
+
+  - type: textarea
+    id: doctor
+    attributes:
+      label: "`auto-pickle doctor --json`"
+      description: Paste the output. It contains no secrets — only paths and versions.
+      render: json
+    validations:
+      required: true
+
+  - type: textarea
+    id: job
+    attributes:
+      label: The job JSON (redacted)
+      render: json
+
+  - type: textarea
+    id: result
+    attributes:
+      label: The done file (redacted)
+      description: stdoutTail and stderrTail are the useful parts.
+      render: json
+
+  - type: input
+    id: versions
+    attributes:
+      label: Versions
+      placeholder: "auto-pickle 0.1.0 · Python 3.12.4 · macOS 15.2"
+    validations:
+      required: true
+
+  - type: checkboxes
+    id: checks
+    attributes:
+      label: Before posting
+      options:
+        - label: I removed tokens, webhook URLs and personal paths.
+          required: true
+        - label: I read docs/TROUBLESHOOTING.md.
+          required: true
