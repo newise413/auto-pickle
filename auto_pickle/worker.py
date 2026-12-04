@@ -137,6 +137,14 @@ class Worker:
         report = TickReport(at=self.clock().isoformat(timespec="seconds"))
         self.ensure_layout()
 
+        if self.git.is_worktree():
+            busy = self.git.operation_in_progress()
+            if busy:
+                self.log.error("repo-busy", detail=busy)
+                report.pulled = busy
+                report.errors.append({"id": "-", "reason": busy})
+                return report
+
         if self.settings.flag("repo.autoPull", True) and self.git.is_worktree():
             pull = self.git.pull()
             report.pulled = pull.detail or ("ok" if pull.ok else "failed")

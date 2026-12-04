@@ -131,3 +131,44 @@ def test_missing_identity_falls_back_to_the_bridge_identity(pair, monkeypatch):
     (work / "file.txt").write_text("x\n", encoding="utf-8")
     outcome = Git(work).commit_and_push("fallback identity")
     assert outcome.ok, outcome.detail
+
+
+def test_operation_in_progress_detects_a_leftover_rebase(pair):
+    _, work = pair
+    (work / ".git" / "rebase-merge").mkdir()
+    repo = Git(work)
+    detail = repo.operation_in_progress()
+    assert detail and "git rebase --abort" in detail
+    outcome = repo.pull()
+    assert not outcome.ok
+    assert outcome.detail == detail
+
+
+def test_failed_rebase_is_aborted_and_leaves_a_clean_tree(pair):
+    remote, work = pair
+    seed = remote.parent / "seed"
+    (seed / "remote.txt").write_text("remote\n", encoding="utf-8")
+    git(seed, "add", ".")
+    git(seed, *IDENTITY, "commit", "-m", "remote change")
+    git(seed, "push", "origin", "main")
+
+    (work / "result.json").write_text("{}\n", encoding="utf-8")
+    head_before = git(work, "rev-parse", "HEAD").strip()
+
+    outcome = Git(work).commit_and_push("result", paths=["result.json"])
+
+    assert not outcome.ok
+    assert "aborted" in outcome.detail
+    assert not (work / ".git" / "rebase-merge").exists()
+    assert not (work / ".git" / "rebase-apply").exists()
+    # The commit survived the aborted rebase and the tree is usable again.
+    assert git(work, "status", "--porcelain").strip() == ""
+    assert git(work, "rev-parse", "HEAD~1").strip() == head_before
+
+
+def test_commit_refuses_when_a_different_branch_is_checked_out(pair):
+    _, work = pair
+    git(work, "checkout", "-b", "feature")
+    outcome = Git(work).commit_and_push("wrong branch")
+    assert not outcome.ok
+    assert "checked out branch 'feature'" in outcome.detail

@@ -57,6 +57,7 @@ target-version = "py310"
 select = ["E", "F", "I", "UP", "B", "SIM", "PL"]
 ignore = [
   "PLR0911",  # parser-style functions legitimately have many exit points
+  "PLR0912",  # and a long, linear git sequence is clearer than five helpers
   "PLR0915",  # one long checklist function is easier to read than five helpers
   "PLR0913",
   "PLR2004",

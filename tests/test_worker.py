@@ -3,12 +3,15 @@
 from __future__ import annotations
 
 import json
+import shutil
+import subprocess
 from pathlib import Path
 
 import pytest
 
 from auto_pickle.config import Config
 from auto_pickle.errors import LockError
+from auto_pickle.git_sync import Git
 from auto_pickle.notify import NotifyResult
 from auto_pickle.platform_utils import CommandResult
 from auto_pickle.worker import Worker
@@ -213,3 +216,23 @@ def test_json_payload_is_serialisable(settings: Config):
     make_worker(settings, FakeRunner()).tick()
     text = (settings.root / "dispatch" / "done" / "job-json.json").read_text(encoding="utf-8")
     assert json.loads(text)["id"] == "job-json"
+
+
+@pytest.mark.skipif(shutil.which("git") is None, reason="git is not installed")
+def test_tick_refuses_to_work_inside_an_unfinished_rebase(tmp_path: Path):
+    subprocess.run(["git", "init", "-q", "-b", "main"], cwd=tmp_path, check=True)
+    (tmp_path / ".git" / "rebase-merge").mkdir()
+    (tmp_path / "dispatch" / "pending").mkdir(parents=True)
+    (tmp_path / "dispatch" / "done").mkdir()
+    write_job(tmp_path / "dispatch" / "pending", "job-1", {"kind": "shell_task", "argv": ["make"]})
+
+    runner = FakeRunner()
+    worker = Worker(Config({}, root=tmp_path, env={}), run_fn=runner, opener=lambda url: True)
+    # Jobs use the fake runner; the git probe must talk to the real repository.
+    worker.git = Git(tmp_path)
+    report = worker.tick()
+
+    assert report.ran == 0
+    assert "rebase" in report.pulled
+    assert runner.calls == []
+    assert (tmp_path / "dispatch" / "pending" / "job-1.json").exists()

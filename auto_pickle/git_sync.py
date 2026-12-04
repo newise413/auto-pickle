@@ -92,11 +92,47 @@ class Git:
             and (email.exit_code == 0 and bool(email.stdout.strip()))
         )
 
+    # ---------------------------------------------------------------- recovery
+    def operation_in_progress(self) -> str | None:
+        """Name the unfinished git operation, if any.
+
+        A failed ``pull --rebase`` leaves ``.git/rebase-merge`` behind and the
+        working tree checked out at a temporary commit. A worker that keeps going
+        in that state would re-run jobs it already finished, so the tick refuses
+        to start until a human (or :meth:`abort_rebase`) clears it.
+        """
+        for name, hint in (
+            ("rebase-merge", "rebase"),
+            ("rebase-apply", "rebase"),
+            ("MERGE_HEAD", "merge"),
+            ("CHERRY_PICK_HEAD", "cherry-pick"),
+            ("REVERT_HEAD", "revert"),
+        ):
+            result = self.run("rev-parse", "--git-path", name, timeout=10)
+            if result.exit_code != 0:
+                continue
+            location = Path(result.stdout.strip())
+            if not location.is_absolute():
+                location = self.repo / location
+            if location.exists():
+                return f"an unfinished git {hint} is in progress; run `git {hint} --abort`"
+        return None
+
+    def abort_rebase(self) -> bool:
+        """Return the working tree to the commit before a failed rebase."""
+        if self.operation_in_progress() is None:
+            return False
+        result = self.run("rebase", "--abort", timeout=60)
+        return result.exit_code == 0
+
     # --------------------------------------------------------------------- pull
     def pull(self, *, ff_only: bool = True) -> GitOutcome:
         """Fast-forward only by default: the bridge should never merge for you."""
         if not self.is_worktree():
             return GitOutcome(ok=True, detail="not-a-git-repo")
+        busy = self.operation_in_progress()
+        if busy:
+            return GitOutcome(ok=False, detail=busy)
         args = ["pull"] + (["--ff-only"] if ff_only else []) + [self.remote, self.branch]
         result = self.run(*args, timeout=120)
         if result.exit_code != 0:
@@ -119,6 +155,20 @@ class Git:
         """
         if not self.is_worktree():
             return GitOutcome(ok=True, detail="not-a-git-repo")
+
+        busy = self.operation_in_progress()
+        if busy:
+            return GitOutcome(ok=False, detail=busy)
+
+        current = self.current_branch()
+        if current is not None and current != self.branch:
+            return GitOutcome(
+                ok=False,
+                detail=(
+                    f"checked out branch '{current}' but repo.branch is '{self.branch}'; "
+                    "check out the right branch or change repo.branch"
+                ),
+            )
 
         add_args = ["add", "--"] + list(paths or ["-A"])
         if not paths:
@@ -157,17 +207,18 @@ class Git:
         if rebase:
             pull = self.run("pull", "--rebase", self.remote, self.branch, timeout=120)
             if pull.exit_code != 0:
+                self.abort_rebase()
                 return _outcome(
                     pull,
                     ok=False,
                     detail=(
-                        "committed but could not rebase onto the remote branch; "
-                        f"resolve manually: {_first_line(pull.stderr or pull.stdout)}"
+                        "committed locally but could not rebase onto the remote branch; "
+                        f"the rebase was aborted: {_first_line(pull.stderr or pull.stdout)}"
                     ),
                     files=status,
                 )
 
-        pushed = self.run("push", self.remote, self.branch, timeout=120)
+        pushed = self.run("push", self.remote, f"HEAD:{self.branch}", timeout=120)
         if pushed.exit_code != 0:
             return _outcome(
                 pushed,
@@ -196,7 +247,17 @@ def _outcome(
 
 
 def _first_line(text: str) -> str:
-    for line in (text or "").splitlines():
-        if line.strip():
-            return line.strip()[:300]
+    """The line worth putting in a result summary.
+
+    git's first line is often ``From /path`` (informational), while the reason is
+    a later ``fatal:`` or ``error:`` line. Prefer those, then the last non-empty
+    line, and never report the fetch banner as the failure.
+    """
+    lines = [line.strip() for line in (text or "").splitlines() if line.strip()]
+    for line in lines:
+        if line.lower().startswith(("fatal:", "error:", "hint:")):
+            return line[:300]
+    for line in reversed(lines):
+        if not line.startswith(("From ", " * branch", "Already")):
+            return line[:300]
     return ""

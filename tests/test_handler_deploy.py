@@ -15,7 +15,7 @@ from auto_pickle.platform_utils import CommandResult
 
 
 class SeqRunner:
-    """Returns one canned result per call, in order."""
+    """Returns one canned result per call, answering git's probes for free."""
 
     def __init__(self, *results: CommandResult) -> None:
         self.results = list(results)
@@ -23,6 +23,8 @@ class SeqRunner:
 
     def __call__(self, argv, **kwargs):
         self.calls.append(list(argv))
+        if "rev-parse" in argv and "--git-path" in argv:
+            return CommandResult(stdout=".git/nonexistent")
         return self.results.pop(0) if self.results else CommandResult(exit_code=0)
 
 
@@ -44,9 +46,10 @@ def test_pulls_then_runs_the_python_script(tmp_path: Path):
     )
 
     assert outcome.ok
-    assert Path(runner.calls[0][0]).name in {"git", "git.exe"}
-    assert runner.calls[0][1:] == ["pull", "--ff-only", "origin", "main"]
-    assert runner.calls[1] == [sys.executable, str(script)]
+    pull_call = next(call for call in runner.calls if "pull" in call)
+    assert Path(pull_call[0]).name in {"git", "git.exe"}
+    assert pull_call[1:] == ["pull", "--ff-only", "origin", "main"]
+    assert runner.calls[-1] == [sys.executable, str(script)]
     assert outcome.meta["pull"] == "pulled"
     assert "deployed" in outcome.stdout
 
@@ -63,7 +66,8 @@ def test_a_diverged_checkout_aborts_before_deploying(tmp_path: Path):
 
     assert not outcome.ok
     assert "aborted" in outcome.summary
-    assert len(runner.calls) == 1
+    assert [call for call in runner.calls if "pull" in call]
+    assert not any("deploy.py" in arg for call in runner.calls for arg in call)
 
 
 def test_pull_can_be_skipped(tmp_path: Path):
