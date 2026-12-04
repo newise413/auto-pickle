@@ -70,12 +70,13 @@ def test_script_runs_with_a_persistent_profile(tmp_path: Path):
     assert argv[-2:] == ["--wait", "30"]
     env = runner.last_kwargs["env"]
     assert Path(env["AUTO_PICKLE_PROFILE_DIR"]).name == "naver"
-    assert Path(env["AUTO_PICKLE_PROFILE_DIR"]).parent == (
-        tmp_path / ".auto-pickle" / "browser-profile"
+    assert (
+        Path(env["AUTO_PICKLE_PROFILE_DIR"]).parent
+        == (tmp_path / ".auto-pickle" / "browser-profile").resolve()
     )
     assert env["AUTO_PICKLE_HEADLESS"] == "0"
     assert env["AUTO_PICKLE_CHANNEL"] == "chrome"
-    assert Path(runner.last_kwargs["cwd"]) == scripts
+    assert Path(runner.last_kwargs["cwd"]) == scripts.resolve()
     assert outcome.meta["profile"] == "naver"
 
 

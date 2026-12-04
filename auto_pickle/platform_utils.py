@@ -35,6 +35,11 @@ MACOS = "Darwin"
 LINUX = "Linux"
 
 _PATH_EXTENSIONS = (".com", ".exe", ".bat", ".cmd")
+
+# Every child inherits these unless the caller or the environment says otherwise.
+# Without them a Python job that prints Korean crashes on a Windows console code
+# page long before we get to decode its output as UTF-8.
+_CHILD_ENV_DEFAULTS = {"PYTHONIOENCODING": "utf-8", "PYTHONUTF8": "1"}
 _SCRIPT_SUFFIXES = {".exe": "exe", ".cmd": "cmd", ".bat": "cmd", ".ps1": "powershell"}
 
 # Characters that only matter when a string is handed to a shell. The bridge
@@ -300,6 +305,10 @@ def run(
 ) -> CommandResult:
     """Run ``argv`` with ``shell=False`` and capture UTF-8 output.
 
+    The child is told to speak UTF-8 (``PYTHONIOENCODING``, ``PYTHONUTF8``) so a
+    Python job that prints Korean does not die on a Windows code page, and stdin
+    is ``DEVNULL`` so nothing waits for input in service mode.
+
     Never raises for the usual failures: a missing binary, a non-zero exit and a
     timeout all come back as a :class:`CommandResult` the caller can report.
     """
@@ -308,9 +317,9 @@ def run(
     if not argv_list:
         return CommandResult(argv=[], exit_code=2, error="empty command")
 
-    merged_env: dict[str, str] | None = None
+    merged_env: dict[str, str] = {**_CHILD_ENV_DEFAULTS, **os.environ}
     if env:
-        merged_env = {**os.environ, **{key: str(value) for key, value in env.items()}}
+        merged_env.update({key: str(value) for key, value in env.items()})
 
     kwargs: dict[str, object] = {
         "args": argv_list,

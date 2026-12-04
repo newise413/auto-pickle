@@ -147,15 +147,16 @@ def test_operation_in_progress_detects_a_leftover_rebase(pair):
 def test_failed_rebase_is_aborted_and_leaves_a_clean_tree(pair):
     remote, work = pair
     seed = remote.parent / "seed"
-    (seed / "remote.txt").write_text("remote\n", encoding="utf-8")
+    # Both sides edit README.md, so the rebase conflicts for certain.
+    (seed / "README.md").write_text("remote version\n", encoding="utf-8")
     git(seed, "add", ".")
     git(seed, *IDENTITY, "commit", "-m", "remote change")
     git(seed, "push", "origin", "main")
 
-    (work / "result.json").write_text("{}\n", encoding="utf-8")
+    (work / "README.md").write_text("local version\n", encoding="utf-8")
     head_before = git(work, "rev-parse", "HEAD").strip()
 
-    outcome = Git(work).commit_and_push("result", paths=["result.json"])
+    outcome = Git(work).commit_and_push("result", paths=["README.md"])
 
     assert not outcome.ok
     assert "aborted" in outcome.detail

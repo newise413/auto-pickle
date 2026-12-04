@@ -30,7 +30,7 @@ def test_runs_an_allowlisted_argv(tmp_path: Path):
     )
     assert outcome.ok
     assert runner.last_argv == ["npm", "run", "build"]
-    assert runner.last_kwargs["cwd"] == tmp_path
+    assert runner.last_kwargs["cwd"] == tmp_path.resolve()
     assert "npm run build" in outcome.summary
 
 

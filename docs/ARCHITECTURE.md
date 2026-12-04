@@ -88,6 +88,8 @@ All execution goes through `platform_utils.run()`, which:
 - sets `stdin=subprocess.DEVNULL` so a service-mode job cannot block on a prompt;
 - forces `encoding="utf-8", errors="replace"` — Windows consoles default to legacy code
   pages, and a long-running service must not die on a stray byte;
+- tells Python children to speak UTF-8 (`PYTHONIOENCODING`, `PYTHONUTF8`), because otherwise
+  a job that prints Korean crashes on a cp949 console before the bridge ever reads its output;
 - adds `CREATE_NO_WINDOW` on Windows when `exec.hideWindowOnWindows` is on;
 - converts `FileNotFoundError` (127), `TimeoutExpired` (124) and `OSError` (126) into a
   `CommandResult` instead of raising.

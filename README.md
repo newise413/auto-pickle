@@ -19,7 +19,7 @@ A cross-platform bridge that runs queued jobs on your own machine — your IP, y
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-blue.svg" alt="MIT license" /></a>
   <img src="https://img.shields.io/badge/python-3.10%2B-3776AB?logo=python&logoColor=white" alt="Python 3.10+" />
   <img src="https://img.shields.io/badge/platform-macOS%20%7C%20Windows%20%7C%20Linux-4EAA25" alt="macOS, Windows, Linux" />
-  <img src="https://img.shields.io/badge/tests-133%20passing-brightgreen" alt="133 tests" />
+  <img src="https://img.shields.io/badge/tests-134%20passing-brightgreen" alt="134 tests" />
 </p>
 
 ---
@@ -533,7 +533,7 @@ Actions도 데이터센터 IP입니다. 은행·네이버·사내망은 여전�
 ```bash
 python -m venv .venv && source .venv/bin/activate
 pip install -e ".[dev]"
-pytest -q            # 133 tests, OS 무관
+pytest -q            # 134 tests, OS 무관
 ruff check . && ruff format --check .
 ```
 

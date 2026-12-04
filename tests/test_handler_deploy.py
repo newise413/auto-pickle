@@ -49,7 +49,7 @@ def test_pulls_then_runs_the_python_script(tmp_path: Path):
     pull_call = next(call for call in runner.calls if "pull" in call)
     assert Path(pull_call[0]).name in {"git", "git.exe"}
     assert pull_call[1:] == ["pull", "--ff-only", "origin", "main"]
-    assert runner.calls[-1] == [sys.executable, str(script)]
+    assert runner.calls[-1] == [sys.executable, str(script.resolve())]
     assert outcome.meta["pull"] == "pulled"
     assert "deployed" in outcome.stdout
 

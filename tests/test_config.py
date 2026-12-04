@@ -12,7 +12,7 @@ from auto_pickle.config import Config, deep_merge, load_dotenv
 
 def test_defaults_are_cross_platform_and_sane(tmp_path: Path):
     config = Config({}, root=tmp_path, env={})
-    assert config.path("queue.pendingDir") == tmp_path / "dispatch" / "pending"
+    assert config.path("queue.pendingDir") == (tmp_path / "dispatch" / "pending").resolve()
     assert config.flag("repo.autoPull") is True
     assert config.integer("queue.maxPerTick") == 5
     assert config.string("exec.claudeBin") == "claude"
@@ -76,7 +76,7 @@ def test_invalid_config_file_raises_a_readable_error(tmp_path: Path):
 
 def test_relative_paths_resolve_against_the_root(tmp_path: Path):
     config = Config({"browser": {"profileDir": "state/profile"}}, root=tmp_path, env={})
-    assert config.path("browser.profileDir") == tmp_path / "state" / "profile"
+    assert config.path("browser.profileDir") == (tmp_path / "state" / "profile").resolve()
     assert config.path("browser.missing") is None
 
 

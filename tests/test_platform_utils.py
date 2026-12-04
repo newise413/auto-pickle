@@ -134,6 +134,13 @@ def test_run_captures_utf8_output(tmp_path: Path):
     assert "안녕하세요" in result.stdout
 
 
+def test_run_tells_python_children_to_speak_utf8(tmp_path: Path):
+    code = "import os; print(os.environ.get('PYTHONIOENCODING'), os.environ.get('PYTHONUTF8'))"
+    result = pu.run([sys.executable, "-c", code], cwd=tmp_path, timeout=30)
+    assert result.ok
+    assert result.stdout.split() == ["utf-8", "1"]
+
+
 def test_run_honours_timeout(tmp_path: Path):
     code = "import time; time.sleep(5)"
     result = pu.run([sys.executable, "-c", code], cwd=tmp_path, timeout=0.5)
