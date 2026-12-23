@@ -41,6 +41,7 @@ def handle(job: Mapping[str, Any], ctx: Context) -> HandlerOutcome:
             branch=str(job.get("branch") or ctx.settings.string("repo.branch", "main")),
             remote=ctx.settings.string("repo.remote", "origin"),
             run_fn=ctx.run_fn,
+            hide_window=ctx.hide_window,
         )
         outcome = git.pull()
         pull_detail = outcome.detail

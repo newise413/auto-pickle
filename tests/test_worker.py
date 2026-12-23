@@ -236,3 +236,18 @@ def test_tick_refuses_to_work_inside_an_unfinished_rebase(tmp_path: Path):
     assert "rebase" in report.pulled
     assert runner.calls == []
     assert (tmp_path / "dispatch" / "pending" / "job-1.json").exists()
+
+
+def test_git_calls_hide_the_console_window_by_default(settings: Config):
+    # pythonw 예약 작업에서 git.exe 가 매번 터미널 창을 띄우던 문제 (2026-12-21)
+    runner = FakeRunner()
+    worker = make_worker(settings, runner)
+    worker.git.run("status", "--porcelain")
+    assert runner.calls[-1][1]["hide_window"] is True
+
+
+def test_git_window_hiding_follows_the_exec_setting(settings: Config):
+    runner = FakeRunner()
+    worker = make_worker(settings, runner, exec__hideWindowOnWindows=False)
+    worker.git.run("status", "--porcelain")
+    assert runner.calls[-1][1]["hide_window"] is False

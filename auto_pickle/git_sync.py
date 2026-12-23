@@ -47,6 +47,7 @@ class Git:
         remote: str = "origin",
         run_fn: Callable[..., platform_utils.CommandResult] | None = None,
         system: str | None = None,
+        hide_window: bool = False,
     ) -> None:
         self.repo = Path(repo)
         self.git_bin = git_bin
@@ -54,6 +55,7 @@ class Git:
         self.remote = remote
         self._run = run_fn or platform_utils.run
         self.system = system
+        self.hide_window = hide_window
 
     # ------------------------------------------------------------------ helpers
     def executable(self) -> str | None:
@@ -64,7 +66,7 @@ class Git:
 
     def run(self, *args: str, timeout: float = 60) -> platform_utils.CommandResult:
         argv = [self.executable() or self.git_bin, *args]
-        return self._run(argv, cwd=self.repo, timeout=timeout)
+        return self._run(argv, cwd=self.repo, timeout=timeout, hide_window=self.hide_window)
 
     def current_branch(self) -> str | None:
         result = self.run("rev-parse", "--abbrev-ref", "HEAD", timeout=15)

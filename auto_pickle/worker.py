@@ -101,6 +101,7 @@ class Worker:
             branch=settings.string("repo.branch", "main"),
             remote=settings.string("repo.remote", "origin"),
             run_fn=run_fn,
+            hide_window=settings.flag("exec.hideWindowOnWindows", True),
         )
         self.ctx = Context(
             settings=settings,
