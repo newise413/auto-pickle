@@ -18,7 +18,7 @@ from __future__ import annotations
 from collections.abc import Mapping
 from typing import Any
 
-from .. import platform_utils
+from .. import auth, platform_utils
 from ..errors import HandlerError, JobValidationError
 from .base import Context, HandlerOutcome, job_timeout, resolve_repo, string_list
 
@@ -65,22 +65,30 @@ def handle(job: Mapping[str, Any], ctx: Context) -> HandlerOutcome:
     args, _ = build_argv(ctx.settings, prompt, string_list(job.get("args")))
     argv = [executable, *args]
 
+    extra_env = auth.child_env(ctx.root)
     result = ctx.run_fn(
         argv,
         cwd=target,
         timeout=job_timeout(job, ctx),
         hide_window=ctx.hide_window,
+        **({"env": extra_env} if extra_env else {}),
     )
     summary = (
         f"claude finished in {target.name}"
         if result.ok
         else f"claude {result.describe()} in {target.name}"
     )
+    if not result.ok and auth.looks_like_auth_failure(result.stdout, result.stderr):
+        summary = auth.LOGIN_HINT
     return HandlerOutcome(
         ok=result.ok,
         summary=summary,
         stdout=platform_utils.tail(result.stdout),
         stderr=platform_utils.tail(result.stderr, 2000),
         exit_code=result.exit_code,
-        meta={"repo": str(target), "promptChars": len(prompt)},
+        meta={
+            "repo": str(target),
+            "promptChars": len(prompt),
+            "signIn": auth.source(ctx.root),
+        },
     )

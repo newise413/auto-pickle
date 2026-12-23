@@ -6,6 +6,22 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- **`auto-pickle login`** — unattended `claude_task` jobs failed with `Failed to authenticate` once the
+  interactive `claude auth login` expired. The new command runs `claude setup-token`, takes the
+  long-lived token through a hidden prompt and stores it in `.auto-pickle/claude-token`;
+  `claude_task` passes it to `claude` as `CLAUDE_CODE_OAUTH_TOKEN`. `doctor` gains a `claude-login`
+  check, and a job that fails on sign-in now says so in its summary instead of `claude exited 1`.
+
+### Fixed
+
+- **Git calls no longer flash a terminal window on Windows** — `Git.run` did not pass
+  `hide_window`, so `exec.hideWindowOnWindows` covered job commands but not the worker's own
+  git calls. Under a windowless scheduled task (`pythonw`) with Windows Terminal as the default
+  terminal, every tick opened a terminal window per git call (about 11 every 5 minutes). The
+  worker and `deploy_task` now pass the setting to `Git`.
+
 ## [0.1.0] - 2026-12-05
 
 The first release: a file-based queue, four job kinds, and installers for all three desktop

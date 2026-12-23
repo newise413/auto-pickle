@@ -15,18 +15,21 @@ Exit codes: 0 success, 1 failures found, 2 bad usage or a held lock.
 from __future__ import annotations
 
 import argparse
+import getpass
 import json
+import subprocess
 import sys
 import time
 from collections.abc import Sequence
 from pathlib import Path
 from typing import Any
 
-from . import __version__, doctor, platform_utils, queue
+from . import __version__, auth, doctor, platform_utils, queue
 from .config import DEFAULT_CONFIG, Config
 from .errors import BridgeError, JobValidationError, LockError
 from .handlers import KNOWN_KINDS
 from .log import Log
+from .redact import redact
 from .worker import Worker
 
 EXIT_OK = 0
@@ -76,6 +79,15 @@ def build_parser() -> argparse.ArgumentParser:
     listing.add_argument("--limit", type=int, default=10)
     listing.add_argument("--json", action="store_true", dest="as_json")
 
+    login = sub.add_parser(
+        "login", help="save a long-lived Claude token so unattended jobs stay signed in"
+    )
+    login.add_argument("--forget", action="store_true", help="delete the saved token")
+    login.add_argument(
+        "--skip-setup", action="store_true", help="do not run `claude setup-token` first"
+    )
+    login.add_argument("--no-verify", action="store_true", help="do not test the token")
+
     sub.add_parser("status", help="queue counts, lock and last result")
     sub.add_parser("config", help="print the effective configuration as JSON")
     return parser
@@ -101,6 +113,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         "run": _cmd_run,
         "submit": _cmd_submit,
         "list": _cmd_list,
+        "login": _cmd_login,
         "status": _cmd_status,
         "config": _cmd_config,
     }
@@ -143,6 +156,77 @@ def _cmd_doctor(args: argparse.Namespace, settings: Config) -> int:
     checks = doctor.run_checks(settings)
     print(doctor.report_json(checks) if args.as_json else doctor.format_report(checks))
     return EXIT_FAILURES if any(check.status == doctor.FAIL for check in checks) else EXIT_OK
+
+
+def _cmd_login(args: argparse.Namespace, settings: Config) -> int:
+    """Run ``claude setup-token``, then keep the token for the worker.
+
+    The token is typed into a hidden prompt on this computer. It is never printed,
+    logged or written anywhere but ``.auto-pickle/claude-token``.
+    """
+    root = settings.root
+    if args.forget:
+        print("deleted the saved token" if auth.forget_token(root) else "no saved token")
+        return EXIT_OK
+
+    binary = settings.string("exec.claudeBin", "claude")
+    executable = platform_utils.resolve_executable(binary)
+    if not executable:
+        print(
+            f"auto-pickle: '{binary}' was not found. Install the Claude Code command line first\n"
+            "  Windows (PowerShell): irm https://claude.ai/install.ps1 | iex\n"
+            "  macOS / Linux:        curl -fsSL https://claude.ai/install.sh | bash\n"
+            "then open a new terminal and run `auto-pickle login` again.",
+            file=sys.stderr,
+        )
+        return EXIT_FAILURES
+
+    if not args.skip_setup:
+        print(
+            "1/3  브라우저가 열리면 클로드 계정으로 승인하세요. 끝나면 긴 토큰이 한 줄 나옵니다.\n"
+            "     (A browser opens. Approve with your Claude account; a long token is printed.)\n"
+        )
+        try:
+            subprocess.run([executable, "setup-token"], check=False)
+        except OSError as exc:
+            print(f"auto-pickle: could not run `claude setup-token`: {exc}", file=sys.stderr)
+            return EXIT_FAILURES
+
+    print(
+        "\n2/3  방금 나온 토큰을 복사해 아래에 붙여 넣고 Enter 를 누르세요.\n"
+        "     붙여 넣은 글자는 화면에 보이지 않습니다.\n"
+        "     (Paste the token below and press Enter. It is not shown.)"
+    )
+    try:
+        token = getpass.getpass("토큰 (token): ")
+    except (EOFError, KeyboardInterrupt):
+        print("\n취소했습니다 (cancelled).")
+        return EXIT_USAGE
+    try:
+        path = auth.save_token(root, token)
+    except ValueError as exc:
+        print(f"auto-pickle: {exc}", file=sys.stderr)
+        return EXIT_USAGE
+    print(f"저장했습니다 (saved): {path}")
+
+    if args.no_verify:
+        return EXIT_OK
+    print("\n3/3  저장한 토큰으로 클로드를 한 번 불러 확인합니다 (testing the token)...")
+    result = platform_utils.run(
+        [executable, "-p", "Reply with the single word: ok"],
+        cwd=root,
+        timeout=120,
+        env=auth.child_env(root, env={}),
+    )
+    if result.ok:
+        print("확인됐습니다. 이제 에이전트봇의 로그인이 풀리지 않습니다 (signed in).")
+        return EXIT_OK
+    print(
+        "토큰으로 로그인하지 못했습니다. `auto-pickle login` 을 다시 실행해 주세요.\n"
+        + redact(platform_utils.tail(result.stdout or result.stderr, 400), [token.strip()]),
+        file=sys.stderr,
+    )
+    return EXIT_FAILURES
 
 
 def _cmd_run(args: argparse.Namespace, settings: Config) -> int:

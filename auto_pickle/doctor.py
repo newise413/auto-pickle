@@ -17,7 +17,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
-from . import __version__, platform_utils
+from . import __version__, auth, platform_utils
 from .config import Config
 from .git_sync import Git
 from .lock import WorkerLock
@@ -123,6 +123,20 @@ def run_checks(
             OK if claude_path else WARN,
             claude_path or f"'{claude}' not found (only needed for claude_task)",
             "" if claude_path else "npm i -g @anthropic-ai/claude-code, or set exec.claudeBin",
+        )
+    )
+
+    sign_in = auth.source(settings.root)
+    checks.append(
+        Check(
+            "claude-login",
+            OK if sign_in != "interactive" else WARN,
+            {
+                "env": "long-lived token from CLAUDE_CODE_OAUTH_TOKEN",
+                "file": "long-lived token saved by `auto-pickle login`",
+                "interactive": "interactive sign-in only: it expires and unattended jobs then fail",
+            }[sign_in],
+            "" if sign_in != "interactive" else "run `auto-pickle login` once on this computer",
         )
     )
 

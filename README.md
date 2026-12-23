@@ -280,6 +280,23 @@ auto-pickle status        # 대기/완료/보관 개수, 락, 마지막 결과
 
 실행되는 명령은 `exec.claudeArgs` 템플릿으로 정해집니다(기본 `-p {prompt} --permission-mode acceptEdits`).
 
+<a id="claude-login"></a>
+### 클로드 로그인이 풀리지 않게 하기 (`auto-pickle login`)
+
+`claude_task`는 이 컴퓨터의 명령줄 `claude`를 부릅니다. 클로드 데스크톱 앱에 로그인돼 있어도 명령줄은 따로 로그인해야 하고, `claude auth login`으로 한 대화형 로그인은 기간이 지나면 풀립니다. 그러면 사람이 없는 워커는 모든 `claude_task`를 `Failed to authenticate`로 실패합니다.
+
+사람 없이 도는 작업에는 기간이 긴 토큰을 씁니다. 워커를 둔 컴퓨터에서 한 번만 하면 됩니다.
+
+```bash
+auto-pickle --root <큐 저장소 폴더> login
+```
+
+1. `claude setup-token`이 실행돼 브라우저가 열립니다. 클로드 계정으로 승인하면 토큰이 한 줄 나옵니다.
+2. 그 토큰을 복사해 `토큰:` 물음에 붙여 넣습니다. 화면에는 보이지 않습니다.
+3. 저장한 토큰으로 `claude`를 한 번 불러 확인합니다.
+
+토큰은 큐 저장소의 `.auto-pickle/claude-token`에만 저장됩니다(`auto-pickle init`이 `.auto-pickle/`을 `.gitignore`에 넣습니다). config.json, 작업 파일, 로그, 결과 파일에는 들어가지 않습니다. 환경변수 `CLAUDE_CODE_OAUTH_TOKEN`이 이미 있으면 그 값을 씁니다. 지우려면 `auto-pickle login --forget`. 토큰을 채팅창이나 저장소에 붙여 넣지 마세요.
+
 ### `deploy_task`
 
 ```json
@@ -489,6 +506,7 @@ Slack(`text`), Discord(`content`), ntfy·Mattermost·직접 만든 엔드포인�
 | 증상 | 원인 / 해결 |
 |---|---|
 | 네이버 "이 환경에서는 로그인할 수 없어요" | [전용 문서](docs/TROUBLESHOOTING.md#naver) — 프로필로 한 번 손 로그인 후 재사용 |
+| `Failed to authenticate` · 결과에 "클로드 로그인이 풀려" | 대화형 로그인은 기간이 지나면 풀립니다. 워커를 둔 컴퓨터의 터미널에서 `auto-pickle login`을 한 번 실행하세요([아래](#claude-login)). `auto-pickle doctor`의 `claude-login` 줄로 확인합니다 |
 | `claude was not found on PATH` | `npm i -g @anthropic-ai/claude-code`, 또는 `exec.claudeBin`에 절대 경로 (Windows는 `claude.cmd`) |
 | `git identity가 없다` | `git config user.name/email` 설정. 없으면 `auto-pickle@localhost`로 커밋 |
 | `another worker is running` | 이미 워커가 돕니다. `auto-pickle status`로 pid 확인 후 종료 |
